@@ -5,13 +5,13 @@ name = "iceland"
 soc = "SM8850P"
 soc_source = "sm8850"
 os_profile = "macos-27.3-26C5035r"
-description = "OnePlus Pad 3 Pro (OPD2513 / OP6547L1, SM8850P, 16 GB RAM, 3392x2400)"
+description = "OnePlus Pad 3 Pro (OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 512 GB UFS, 3392x2400)"
 kit = "iceland"
 
 [userdata]
-# Dedicated non-overlapping 300.000 GiB UniXNU partition (sda20 "unixnu", merged 155 GiB WinData sda21 back into unixnu).
-first_lba = 45801216
-last_lba = 124444415
+# Dedicated non-overlapping 300.000 GiB UniXNU partition carved out of this 512 GB unit's userdata (USB-local GPT, 4 KiB sectors).
+first_lba = 4444908
+last_lba = 83088107
 lba_bytes = 4096
 
 [components]
@@ -114,6 +114,7 @@ timeout = 1
 loader = "firmware"
 title = "UniXNU macOS (OPD2513)"
 tools = true
+dram_size = "0x240000000"
 panic_screen = true
 text_fixups = [
   "dyld_shared_cache_arm64e.03,5de1134,08060037,1f2003d5",
