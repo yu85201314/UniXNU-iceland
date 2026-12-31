@@ -13,7 +13,6 @@ iceland-dynamic-unixnu-gpt.patch
 iceland-bootb-switch.patch
 iceland-pm-lowpowermode.patch
 iceland-shutdown-watchdog.patch
-iceland-ccidx-cache-info.patch
 iceland-edge-prefer-p-cluster.patch
 iceland-armv8-crypto-ext.patch
 iceland-vm16k.patch

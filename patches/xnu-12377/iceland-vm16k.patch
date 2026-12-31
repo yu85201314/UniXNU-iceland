@@ -138,21 +138,21 @@ and mzakamin-hub/UniXNU-iceland@b30c798 (commpage text alignment).
  	struct cs_blob          *blobs,
  	memory_object_t         pager,
  	memory_object_offset_t  page_offset,
-@@ -6958,7 +6962,7 @@
- 				size_t partial_size = MIN(size - i, (1U << blob->csb_hash_firstlevel_pageshift));
+@@ -6963,7 +6963,7 @@
  
  				hashtype->cs_init(&partialctx);
--				cs_text_fixup_hash(pager != NULL ? vnode_pager_lookup_vnode(pager) : NULL),
-+				cs_text_fixup_hash(vp != NULL ? vp : (pager != NULL ? vnode_pager_lookup_vnode(pager) : NULL),
+ 				cs_text_fixup_hash(
+-				    pager != NULL ? vnode_pager_lookup_vnode(pager) : blob->csb_vnode,
++				    vp != NULL ? vp : (pager != NULL ? vnode_pager_lookup_vnode(pager) : blob->csb_vnode),
  				    page_offset + i, partial_data, partial_size, hashtype, &partialctx);
  				hashtype->cs_final(partial_digest, &partialctx);
  
-@@ -6968,7 +6972,7 @@
- 				i += partial_size;
+@@ -6974,7 +6974,7 @@
  			}
  		} else {
--			cs_text_fixup_hash(pager != NULL ? vnode_pager_lookup_vnode(pager) : NULL),
-+			cs_text_fixup_hash(vp != NULL ? vp : (pager != NULL ? vnode_pager_lookup_vnode(pager) : NULL),
+ 			cs_text_fixup_hash(
+-			    pager != NULL ? vnode_pager_lookup_vnode(pager) : blob->csb_vnode,
++			    vp != NULL ? vp : (pager != NULL ? vnode_pager_lookup_vnode(pager) : blob->csb_vnode),
  			    page_offset, data, size, hashtype, &mdctx);
  		}
  		hashtype->cs_final(actual_hash, &mdctx);
@@ -192,15 +192,6 @@ and mzakamin-hub/UniXNU-iceland@b30c798 (commpage text alignment).
  	for (uint32_t i = 0; i < cs_text_fixup_count; i++) {
  		const struct cs_text_fixup *f = &cs_text_fixups[i];
  		if (vp == NULLVP || vp->v_name == NULL || strcmp(vp->v_name, f->name) != 0 ||
-@@ -7176,7 +7209,7 @@
- 		memcpy(snapshot, source + start, part);
- 		for (uint32_t i = 0; i < cs_text_fixup_count; i++) {
- 			const struct cs_text_fixup *f = &cs_text_fixups[i];
--			if (strcmp(vp->v_name, f->name) != 0 || f->offset < offset ||
-+			if (vp == NULLVP || vp->v_name == NULL || strcmp(vp->v_name, f->name) != 0 || f->offset < offset ||
- 			    f->offset - offset > length || f->length > length - (f->offset - offset)) {
- 				continue;
- 			}
 @@ -7188,6 +7221,16 @@
  			const size_t first = MAX(at, start), last = MIN(at + f->length, start + part);
  			memcpy(snapshot + (first - start), f->original + (first - at), last - first);

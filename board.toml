@@ -134,6 +134,8 @@ kernel_args = [
   "interrupt-masked-debug-mode=0",
   "sched_preemption_disable_debug_mode=0",
   "opd2513-panic-reboot=1",
+  "ethernet=1",
+  "wifi=3",
 ]
 
 [payload.adt]
