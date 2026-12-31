@@ -141,7 +141,7 @@ kernel_args = [
 [payload.adt]
 # Mac17,11 identity chip_id from upstream macos-27.3-26C5035r profile
 chip_id = "6050"
-unique_chip_id = "required"
+unique_chip_id = "e3a2c092"
 owned_memory_size = "0x180000000"
 owned_memory_excluded_ranges = 64
 loader_inputs = true
