@@ -40,9 +40,9 @@
 	 * 0x880000000..0x885FFFFFF is lcp_dare_region; clean usable RAM in this span is exact 13.50 GiB:
 	 * 0x886000000+662 MiB, 0x8B0000000+100 MiB, 0x8C0000000+13062 MiB).
 	 */
-	memory@886000000 {
+	memory@8c0000000 {
 		device_type = "memory";
-		reg = <0x08 0x86000000 0x03 0x6a600000>;
+		reg = <0x08 0xc0000000 0x02 0x40000000>;
 	};
 
 	reserved-memory {
