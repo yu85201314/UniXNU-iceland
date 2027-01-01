@@ -266,7 +266,9 @@ int pFwGet(const char *path, const uint8_t **data, size_t *size) {
 }
 
 volatile uint32_t gScanDoneEvents = 0u;
-void onScanDone() {
+// The pinned nw ABI reports the outcome as well (1: completed, 0: failed/cancelled/timed out).
+void onScanDone(int success) {
+    (void)success;
     __atomic_fetch_add(&gScanDoneEvents, 1u, __ATOMIC_RELEASE);
 }
 
@@ -472,8 +474,11 @@ void wifiWorker(void *arg, wait_result_t) {
             continue;
         }
         if (__atomic_exchange_n(&gWifiNeedRecover, 0u, __ATOMIC_ACQ_REL) && radioUp) {
-            int rRc = nw_wifi_trigger_recovery();
-            iceland_power_log("iceland-wifi: wake recover rc=%d\n", rRc);
+            /* The pinned nw ABI has no nw_wifi_trigger_recovery: the wireless worker owns MHI recovery and
+               re-reads the firmware state on its next nw_wifi_step, so the host only re-arms the interrupt
+               vectors collected during the sleep and lets the worker converge. */
+            nw_wifi_irq_pending(0xffffu);
+            iceland_power_log("iceland-wifi: wake recover handed to the wireless worker\n");
         }
         const int busy = nw_wifi_step();
         if (!radioUp && nw_wifi_stats.stage >= 4u) {
