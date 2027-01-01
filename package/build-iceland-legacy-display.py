@@ -711,7 +711,7 @@ extern "C" volatile uint32_t native_ufs_dpu_state = 0;
     from build_video import _move_text_const_to_data_const
     for _obj in (*pogo_objs, *audio_objs, *camera_objs,
                  out / 'touch/NativeHidInput.late.o', out / 'touch/IcelandMtpDevice.late.o',
-                 out / 'usb/IcelandDwc3.late.o', out / 'wifi/IcelandWifiProbe.o',
+                 out / 'usb/IcelandDwc3.late.o',
                  out / 'wifi/IcelandWifiRuntime.o', out / 'dp/IcelandDp.o',
                  aks_late, aes_late, disp_late, gop_late, eth_late):
         _move_text_const_to_data_const(_obj)
