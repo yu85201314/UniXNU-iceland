@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 
@@ -131,12 +132,28 @@ def build_touch_objects(
     macos_sdk_env = os.environ.get('ICELAND_MACOS_SDK')
     macos_sdk = Path(macos_sdk_env) if macos_sdk_env else (Path.home() / 'droidvm-build/macos/toolchains/sdks/MacOSX26.1.sdk')
     macos_sdk_kernel_hdr = macos_sdk / 'System/Library/Frameworks/Kernel.framework/Versions/A/Headers'
-    gfx_hdr = macos_sdk_kernel_hdr / 'IOKit/graphics/IOGraphicsTypes.h'
-    if gfx_hdr.is_file():
-        gfx_dst = hid_inc / 'IOKit/graphics'
-        gfx_dst.mkdir(parents=True, exist_ok=True)
-        if not (gfx_dst / 'IOGraphicsTypes.h').exists():
-            shutil.copyfile(gfx_hdr, gfx_dst / 'IOGraphicsTypes.h')
+    # IOHIDTypes.h needs IOKit/graphics/IOGraphicsTypes.h, which the fakeroot header set lacks,
+    # so take it from whichever SDK copy actually exists (mac workspace first, then xcrun).
+    gfx_rel = Path('IOKit/graphics/IOGraphicsTypes.h')
+    gfx_candidates = [macos_sdk_kernel_hdr, tree / '.cache/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A/Headers']
+    for sdk_name in ('macosx', 'iphoneos'):
+        try:
+            sdk_root = subprocess.run(('xcrun', '--sdk', sdk_name, '--show-sdk-path'),
+                                      capture_output=True, text=True, check=True).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if sdk_root:
+            gfx_candidates += [
+                Path(sdk_root) / 'System/Library/Frameworks/Kernel.framework/Versions/A/Headers',
+                Path(sdk_root) / 'System/Library/Frameworks/IOKit.framework/Headers',
+            ]
+    gfx_hdr = next((c / gfx_rel for c in gfx_candidates if (c / gfx_rel).is_file()), None)
+    require(gfx_hdr is not None,
+            'Missing IOKit/graphics/IOGraphicsTypes.h; tried ' + ', '.join(str(c) for c in gfx_candidates))
+    gfx_dst = hid_inc / 'IOKit/graphics'
+    gfx_dst.mkdir(parents=True, exist_ok=True)
+    if not (gfx_dst / 'IOGraphicsTypes.h').exists():
+        shutil.copyfile(gfx_hdr, gfx_dst / 'IOGraphicsTypes.h')
 
     sdk_kernel_hdr = macos_sdk_kernel_hdr if macos_sdk_kernel_hdr.is_dir() else (tree / '.cache/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A/Headers')
     sdk_usr_hdr = tree / '.cache/fakeroot/usr/include'
