@@ -155,6 +155,30 @@ def build_touch_objects(
     if not (gfx_dst / 'IOGraphicsTypes.h').exists():
         shutil.copyfile(gfx_hdr, gfx_dst / 'IOGraphicsTypes.h')
 
+    # IOKit's IOHIDDevice.h unconditionally includes <HIDDriverKit/IOHIDDevice.h>; on a mac that
+    # resolves from the DriverKit SDK, which CI does not have on the include path.
+    dk_roots = []
+    for sdk_name in ('driverkit', 'macosx', 'iphoneos'):
+        try:
+            sdk_root = subprocess.run(('xcrun', '--sdk', sdk_name, '--show-sdk-path'),
+                                      capture_output=True, text=True, check=True).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if sdk_root:
+            dk_roots.append(Path(sdk_root) / 'System/DriverKit/System/Library/Frameworks')
+    dk_root = next((p for p in dk_roots if (p / 'HIDDriverKit.framework/Headers/IOHIDDevice.h').is_file()), None)
+    if dk_root is not None:
+        for fw in ('DriverKit', 'HIDDriverKit'):
+            src = dk_root / f'{fw}.framework/Headers'
+            if src.is_dir():
+                shutil.copytree(src, hid_inc / fw, dirs_exist_ok=True)
+    elif not (hid_inc / 'HIDDriverKit/IOHIDDevice.h').exists():
+        # No DriverKit SDK here: the real header expands to nothing unless DRIVERKIT is defined,
+        # so an empty shim is equivalent and keeps the IOKit include chain intact.
+        (hid_inc / 'HIDDriverKit').mkdir(parents=True, exist_ok=True)
+        (hid_inc / 'HIDDriverKit/IOHIDDevice.h').write_text(
+            '/* shim: DriverKit is not defined in this kernel build */\n#pragma once\n')
+
     sdk_kernel_hdr = macos_sdk_kernel_hdr if macos_sdk_kernel_hdr.is_dir() else (tree / '.cache/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A/Headers')
     sdk_usr_hdr = tree / '.cache/fakeroot/usr/include'
     hid_cflags = (
