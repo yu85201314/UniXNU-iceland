@@ -116,6 +116,18 @@ def build_touch_objects(
             target_h = dst / h.name
             if not target_h.exists():
                 shutil.copyfile(h, target_h)
+    # The SDK's TargetConditionals.h never made it into the fakeroot header set, so stage it
+    # beside the IOHIDFamily copies (same resolution order as build-iceland-source-storage.py).
+    tc_candidates = (
+        tree / '.cache/fakeroot/usr/include/TargetConditionals.h',
+        tree / 'scripts/linux/TargetConditionals.h',
+        ws_root / 'UniXNU/scripts/linux/TargetConditionals.h',
+    )
+    tc_src = next((c for c in tc_candidates if c.is_file()), None)
+    require(tc_src is not None, f'Missing TargetConditionals.h for {hid_inc}')
+    if not (hid_inc / 'TargetConditionals.h').exists():
+        shutil.copyfile(tc_src, hid_inc / 'TargetConditionals.h')
+
     macos_sdk_env = os.environ.get('ICELAND_MACOS_SDK')
     macos_sdk = Path(macos_sdk_env) if macos_sdk_env else (Path.home() / 'droidvm-build/macos/toolchains/sdks/MacOSX26.1.sdk')
     macos_sdk_kernel_hdr = macos_sdk / 'System/Library/Frameworks/Kernel.framework/Versions/A/Headers'
